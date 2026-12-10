@@ -254,7 +254,17 @@ with right:
         st.text_input("發票號碼", placeholder="AA00000001", key="m_no")
         st.date_input("發票日期", value=date(2026, 11, 1), key="m_date")
         st.selectbox("廠商", known_vendors, key="m_vendor")
-        st.selectbox("品項", known_items, key="m_item")
+         # 只列出這家廠商有供貨的品項（從系統入庫紀錄找出來），避免選錯品項
+        vendor_items = []
+        for row in receipts:
+            if row["廠商"] == st.session_state.m_vendor and row["品項"] not in vendor_items:
+                vendor_items.append(row["品項"])
+        if len(vendor_items) == 0:          # 萬一這家廠商沒有入庫紀錄，就列出全部品項
+            vendor_items = known_items
+        # 換了廠商之後，原本選的品項如果不屬於新廠商，就改成新廠商的第一個品項
+        if st.session_state.get("m_item") not in vendor_items:
+            st.session_state.m_item = vendor_items[0]
+        st.selectbox("品項", vendor_items, key="m_item")
         unit = conversion[st.session_state.m_item]["計價單位"]
         st.number_input("數量（計價單位）", min_value=0, step=100, key="m_qty")
         st.number_input("單價", min_value=0.0, step=0.1, format="%.2f", key="m_price")
